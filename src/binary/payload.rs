@@ -74,17 +74,17 @@ pub(crate) fn create_extension_icon(
 	payload_dir: &Path,
 	project_root: &Path,
 	id: &str,
+	ext_slug: &str,
 ) -> io::Result<()> {
-	let ext_slug = util::io::get_slug_by_id(id).unwrap_or(id.to_string());
 
-	let icon_path = find_icon(extension_path, &ext_slug).ok_or_else(|| {
+	let icon_path = find_icon(extension_path, ext_slug).ok_or_else(|| {
 		io::Error::new(
 			io::ErrorKind::NotFound,
 			format!("No icon found for slug '{}'", ext_slug),
 		)
 	})?;
 
-	generate_density_icons(&icon_path, payload_dir, &ext_slug)?;
+	generate_density_icons(&icon_path, payload_dir, ext_slug)?;
 
 	if let Err(e) = copy_icon_for_server(&icon_path, &project_root, id) {
 		log::error!("Failed to copy server icon for '{}': {}", ext_slug, e);
@@ -138,7 +138,8 @@ fn generate_density_icons(icon_src: &Path, payload_dir: &Path, ext_slug: &str) -
 		.unwrap_or_else(|| std::ffi::OsStr::new("png"))
 		.to_string_lossy();
 
-	let sizes = [(192, ""), (128, "@2x"), (64, "@3x")];
+	// The app picks the suffix matching the screen density, so @3x is the largest.
+	let sizes = [(64, ""), (128, "@2x"), (192, "@3x")];
 
 	for (size, suffix) in sizes {
 		let out_file = out_dir.join(format!("{}{}.{}", base_name, suffix, ext));

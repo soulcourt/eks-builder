@@ -9,6 +9,7 @@ pub fn process_languages(
     project_root: &Path,
     lock: &mut MetadataLock,
     all_metadata: &mut Vec<ExtensionMetadata>,
+    force: bool,
 ) {
     for lang in fs::read_dir(extensions_src_dir).unwrap() {
         let lang_path = lang.unwrap().path();
@@ -20,7 +21,7 @@ pub fn process_languages(
             );
         }
 
-        process_language(&lang_path, project_root, lock, all_metadata);
+        process_language(&lang_path, project_root, lock, all_metadata, force);
     }
 }
 
@@ -29,6 +30,7 @@ fn process_language(
     project_root: &Path,
     lock: &mut MetadataLock,
     all_metadata: &mut Vec<ExtensionMetadata>,
+    force: bool,
 ) {
     for entry in fs::read_dir(lang_path).unwrap() {
         let ext_path = entry.unwrap().path();
@@ -42,6 +44,7 @@ fn process_language(
             project_root,
             lock,
             all_metadata,
+            force,
         );
     }
 }

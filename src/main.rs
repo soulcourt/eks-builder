@@ -5,23 +5,21 @@ use clap::{Parser};
 use eks_builder::{cli, cli::{Commands}, util};
 
 fn main() {
-	env_logger::init();
-
 	let args = cli::Args::parse();
 
+	// `-v` wins, an existing RUST_LOG comes next, info otherwise. Set before the logger reads it.
+	let level = match args.verbose {
+		0 => std::env::var("RUST_LOG").unwrap_or_else(|_| "info".into()),
+		1 => "debug".into(),
+		_ => "trace".into(),
+	};
 	unsafe {
-		std::env::set_var(
-			"RUST_LOG",
-			match args.verbose {
-				0 => "info",
-				1 => "debug",
-				_ => "trace",
-			},
-		);
+		std::env::set_var("RUST_LOG", level);
 	}
+	env_logger::init();
 
 	if let Err(e) = match args.command {
-		Commands::Build { path } => eks_builder::run(&path),
+		Commands::Build { path, force } => eks_builder::run(&path, force),
 		Commands::Serve { path, port } => eks_builder::serve(&path, port),
 	} {
 		util::exit(1, &format!("Error: {}", e));

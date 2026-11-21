@@ -1,15 +1,6 @@
-use std::{env, fs, io};
-use std::path::{Path, PathBuf};
+use std::{fs, io};
+use std::path::Path;
 use toml::Value;
-use crate::lock::reader;
-use crate::util;
-
-pub(crate) fn project_root() -> PathBuf {
-    env::current_dir()
-        .unwrap_or_else(|_| {
-            util::exit(1, "Failed to find project root.");
-        })
-}
 
 pub(crate) fn is_crate(path: &Path) -> bool {
     path.join("Cargo.toml").exists()
@@ -28,24 +19,6 @@ pub(crate) fn crate_name(extension_path: &Path) -> Option<String> {
         .as_str()?;
 
     Some(name.replace('-', "_"))
-}
-
-pub(crate) fn get_slug_by_id(id: &str) -> Option<String> {
-    let project_root = project_root();
-
-    let lock = if let Ok(metadata) = reader::content(&project_root) {
-        metadata
-    } else {
-        return None;
-    };
-
-    lock.iter().find_map(|(slug, entry)| {
-        entry
-            .get("id")
-            .map(|s| s.as_str() == id)
-            .unwrap_or(false)
-            .then(|| slug.clone())
-    })
 }
 
 pub(crate) fn copy_dir_recursive(src: &Path, dst: &Path) -> io::Result<()> {

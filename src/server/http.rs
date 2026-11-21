@@ -1,5 +1,5 @@
 use std::{fs, io};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use tiny_http::{Header, Request, Response, Server};
 use crate::util;
 
@@ -19,8 +19,10 @@ pub(crate) fn start_server(port: u16) -> io::Result<Server> {
 }
 
 pub(crate) fn handle_request(request: Request, project_root: &Path) {
-    let url_path = request.url().trim_start_matches('/');
-    let file_path = project_root.join(url_path);
+    let Some(file_path) = resolve_path(project_root, request.url()) else {
+        respond_simple(request, 404, "File not found");
+        return;
+    };
 
     let mime = match resolve_mime(&file_path) {
         Some(m) => m,
@@ -36,6 +38,15 @@ pub(crate) fn handle_request(request: Request, project_root: &Path) {
     }
 
     respond_with_file(request, &file_path, mime);
+}
+
+/// The file a URL names, or `None` when it doesn't exist or lies outside the project.
+fn resolve_path(project_root: &Path, url: &str) -> Option<PathBuf> {
+    let url_path = url.split(['?', '#']).next().unwrap_or_default().trim_start_matches('/');
+    let root = project_root.canonicalize().ok()?;
+    // Canonical paths resolve `..` and symlinks, so the prefix check can't be walked around.
+    let file = root.join(url_path).canonicalize().ok()?;
+    file.starts_with(&root).then_some(file)
 }
 
 fn resolve_mime(path: &Path) -> Option<&'static str> {
@@ -77,5 +88,26 @@ fn respond_with_file(request: Request, path: &Path, mime: &str) {
                 .with_status_code(500);
             let _ = request.respond(resp);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::resolve_path;
+    use std::fs;
+
+    #[test]
+    fn serves_files_inside_the_project_only() {
+        let base = std::env::temp_dir().join(format!("eks-http-{}", std::process::id()));
+        let root = base.join("project");
+        fs::create_dir_all(&root).unwrap();
+        fs::write(root.join("index.min.json"), "[]").unwrap();
+        fs::write(base.join("secret.json"), "{}").unwrap();
+
+        assert!(resolve_path(&root, "/index.min.json?v=1").is_some());
+        assert!(resolve_path(&root, "/../secret.json").is_none());
+        assert!(resolve_path(&root, "/missing.json").is_none());
+
+        fs::remove_dir_all(&base).unwrap();
     }
 }

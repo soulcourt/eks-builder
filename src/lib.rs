@@ -9,7 +9,7 @@ mod server;
 pub mod util;
 mod validator;
 
-pub fn run(project_root: &Path) -> Result<(), io::Error> {
+pub fn run(project_root: &Path, force: bool) -> Result<(), io::Error> {
     let extensions_src_dir = project_root.join("src");
 
     if !extensions_src_dir.exists() {
@@ -28,6 +28,7 @@ pub fn run(project_root: &Path) -> Result<(), io::Error> {
         project_root,
         &mut lock,
         &mut all_metadata,
+        force,
     );
 
     let stale = lock::reader::find_missing_extensions(&lock, &extensions_src_dir);

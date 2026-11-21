@@ -19,6 +19,10 @@ pub enum Commands {
         /// Path to the project
         #[arg(default_value = ".")]
         path: PathBuf,
+
+        /// Rebuild every extension, even unchanged ones
+        #[arg(short, long)]
+        force: bool,
     },
     /// Serve the web project (runs index.min.json)
     Serve {
