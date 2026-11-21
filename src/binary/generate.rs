@@ -29,10 +29,12 @@ pub(crate) fn extension_binary(
 		.ok_or_else(|| io::Error::other(format!("No ID found for slug '{}'", metadata_slug)))?;
 
 	let output_eks = output_eks(project_root, &id);
+	// Zipped beside the live one and swapped in at the end, so a failure keeps the old binary.
+	let partial_eks = output_eks.with_extension("eks.partial");
 
 	// Start clean: zip adds to an existing archive, and old payload files would ride along.
 	let _ = fs::remove_dir_all(&payload_dir);
-	let _ = fs::remove_file(&output_eks);
+	let _ = fs::remove_file(&partial_eks);
 	create_directories(&payload_dir, &output_eks);
 
 	// --- Payload contents ---
@@ -47,14 +49,14 @@ pub(crate) fn extension_binary(
 
 	let zip_status = Command::new("zip")
 	    .arg("-qr")
-	    .arg(&output_eks)
+	    .arg(&partial_eks)
 	    .arg(".")
 	    .current_dir(&payload_dir)
 	    .status()
 	    .expect("Failed to run zip command");
 
 	if zip_status.success() {
-		Ok(())
+		fs::rename(&partial_eks, &output_eks)
 	} else {
 		Err(io::Error::other("zip failed"))
 	}

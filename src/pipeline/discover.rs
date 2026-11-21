@@ -10,7 +10,8 @@ pub fn process_languages(
     lock: &mut MetadataLock,
     all_metadata: &mut Vec<ExtensionMetadata>,
     force: bool,
-) {
+) -> bool {
+    let mut ok = true;
     for lang in fs::read_dir(extensions_src_dir).unwrap() {
         let lang_path = lang.unwrap().path();
 
@@ -21,8 +22,9 @@ pub fn process_languages(
             );
         }
 
-        process_language(&lang_path, project_root, lock, all_metadata, force);
+        ok &= process_language(&lang_path, project_root, lock, all_metadata, force);
     }
+    ok
 }
 
 fn process_language(
@@ -31,7 +33,8 @@ fn process_language(
     lock: &mut MetadataLock,
     all_metadata: &mut Vec<ExtensionMetadata>,
     force: bool,
-) {
+) -> bool {
+    let mut ok = true;
     for entry in fs::read_dir(lang_path).unwrap() {
         let ext_path = entry.unwrap().path();
 
@@ -39,7 +42,7 @@ fn process_language(
             continue;
         }
 
-        crate::pipeline::process::process_extension(
+        ok &= crate::pipeline::process::process_extension(
             &ext_path,
             project_root,
             lock,
@@ -47,4 +50,5 @@ fn process_language(
             force,
         );
     }
+    ok
 }
